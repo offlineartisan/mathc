@@ -19,6 +19,9 @@ the following restrictions:
 */
 
 #include "mathc.h"
+#if defined(__SSE__) && !defined(MATHC_USE_DOUBLE_FLOATING_POINT)
+#include <xmmintrin.h>
+#endif
 
 #if defined(MATHC_USE_INT)
 mint_t clampi(mint_t value, mint_t min, mint_t max)
@@ -3126,6 +3129,39 @@ mfloat_t *mat4_scale(mfloat_t *result, mfloat_t *m0, mfloat_t *v0)
 
 mfloat_t *mat4_multiply(mfloat_t *result, mfloat_t *m0, mfloat_t *m1)
 {
+#if defined(__SSE__) && !defined(MATHC_USE_DOUBLE_FLOATING_POINT)
+	__m128 c0 = _mm_loadu_ps(m0 + 0);
+	__m128 c1 = _mm_loadu_ps(m0 + 4);
+	__m128 c2 = _mm_loadu_ps(m0 + 8);
+	__m128 c3 = _mm_loadu_ps(m0 + 12);
+
+	__m128 r0 = _mm_add_ps(
+		_mm_add_ps(
+			_mm_add_ps(_mm_mul_ps(c0, _mm_set1_ps(m1[0])), _mm_mul_ps(c1, _mm_set1_ps(m1[1]))),
+			_mm_mul_ps(c2, _mm_set1_ps(m1[2]))),
+		_mm_mul_ps(c3, _mm_set1_ps(m1[3])));
+	__m128 r1 = _mm_add_ps(
+		_mm_add_ps(
+			_mm_add_ps(_mm_mul_ps(c0, _mm_set1_ps(m1[4])), _mm_mul_ps(c1, _mm_set1_ps(m1[5]))),
+			_mm_mul_ps(c2, _mm_set1_ps(m1[6]))),
+		_mm_mul_ps(c3, _mm_set1_ps(m1[7])));
+	__m128 r2 = _mm_add_ps(
+		_mm_add_ps(
+			_mm_add_ps(_mm_mul_ps(c0, _mm_set1_ps(m1[8])), _mm_mul_ps(c1, _mm_set1_ps(m1[9]))),
+			_mm_mul_ps(c2, _mm_set1_ps(m1[10]))),
+		_mm_mul_ps(c3, _mm_set1_ps(m1[11])));
+	__m128 r3 = _mm_add_ps(
+		_mm_add_ps(
+			_mm_add_ps(_mm_mul_ps(c0, _mm_set1_ps(m1[12])), _mm_mul_ps(c1, _mm_set1_ps(m1[13]))),
+			_mm_mul_ps(c2, _mm_set1_ps(m1[14]))),
+		_mm_mul_ps(c3, _mm_set1_ps(m1[15])));
+
+	_mm_storeu_ps(result + 0, r0);
+	_mm_storeu_ps(result + 4, r1);
+	_mm_storeu_ps(result + 8, r2);
+	_mm_storeu_ps(result + 12, r3);
+	return result;
+#else
 	mfloat_t multiplied[MAT4_SIZE];
 	multiplied[0] = m0[0] * m1[0] + m0[4] * m1[1] + m0[8] * m1[2] + m0[12] * m1[3];
 	multiplied[1] = m0[1] * m1[0] + m0[5] * m1[1] + m0[9] * m1[2] + m0[13] * m1[3];
@@ -3160,6 +3196,7 @@ mfloat_t *mat4_multiply(mfloat_t *result, mfloat_t *m0, mfloat_t *m1)
 	result[14] = multiplied[14];
 	result[15] = multiplied[15];
 	return result;
+#endif
 }
 
 mfloat_t *mat4_multiply_f(mfloat_t *result, mfloat_t *m0, mfloat_t f)
